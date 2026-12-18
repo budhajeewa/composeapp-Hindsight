@@ -22,7 +22,7 @@ The Hindsight memory service: an agent memory API plus a Control Plane web UI in
 
 `.env.example` is a working OpenAI setup: `gpt-4o-mini` for extraction, consolidation and reflect, `text-embedding-3-small` for embeddings, and `rrf` for reranking. Change `HINDSIGHT_API_LLM_PROVIDER`, `_MODEL` and `_API_KEY` (and optionally `_BASE_URL`) to use another provider.
 
-The slim image has no local models, so embeddings need a remote provider. Reranking can use a remote provider or `rrf`, which fuses the search arms without a model. See the [Hindsight configuration reference](https://hindsight.ai/oss/developer/configuration) for the full list.
+The full image bundles the local embedding and reranker models, so embeddings run in-process by default and reranking can use a local model. Set `HINDSIGHT_API_EMBEDDINGS_PROVIDER` to a remote provider (e.g. `openai`) to offload embeddings, and `HINDSIGHT_API_RERANKER_PROVIDER` to `rrf` to fuse the search arms without a model. See the [Hindsight configuration reference](https://hindsight.ai/oss/developer/configuration) for the full list.
 
 ## Troubleshooting
 
@@ -32,7 +32,7 @@ The slim image has no local models, so embeddings need a remote provider. Rerank
 
 If the UI loads but every API call fails, `HINDSIGHT_CP_DATAPLANE_API_KEY` does not match `HINDSIGHT_API_TENANT_API_KEY`. If API calls succeed without a token, `HINDSIGHT_API_TENANT_EXTENSION` is missing and the API is running unauthenticated.
 
-Errors about local embedding or reranker models mean the slim image has no local models. Set `HINDSIGHT_API_EMBEDDINGS_PROVIDER` to a remote provider and `HINDSIGHT_API_RERANKER_PROVIDER` to `rrf` or another remote provider.
+Errors about local embedding or reranker models while running the slim image mean it has no local models. Set `HINDSIGHT_API_EMBEDDINGS_PROVIDER` to a remote provider and `HINDSIGHT_API_RERANKER_PROVIDER` to `rrf` or another remote provider, or use the full image.
 
 `Address already in use` means `PORT_API` or `PORT_UI` collides with another app. Change it in `.env` and recreate the container.
 
@@ -50,7 +50,7 @@ The app runs rootless under Podman's `keep-id` mapping, with `security_opt: labe
 
 ## Image
 
-Pinned to `ghcr.io/vectorize-io/hindsight:1.3.1-slim`. The slim image omits the local ML models, so embeddings use a remote provider (the example uses OpenAI) and reranking uses `rrf`.
+Pinned to `ghcr.io/vectorize-io/hindsight:1.3.1`. The full image bundles the local ML models, so embeddings and reranking can run in-process; the example `.env` points embeddings at OpenAI and reranking at `rrf`. The `-slim` tag omits the local models and needs remote providers for both.
 
 To update, change the tag in `compose.yaml`, then:
 ```sh

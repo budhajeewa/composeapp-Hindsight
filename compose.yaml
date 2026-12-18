@@ -1,6 +1,6 @@
 services:
   hindsight:
-    image: ghcr.io/vectorize-io/hindsight:1.3.1-slim
+    image: ghcr.io/vectorize-io/hindsight:1.3.1
     container_name: hindsight
     restart: unless-stopped
     shm_size: 1g
