@@ -1,6 +1,6 @@
 # Hindsight Compose App
 
-The Hindsight memory service: an agent memory API plus a Control Plane web UI in one rootless container via plain Compose. Every bank, memory, page and operation persists across restarts in `./data`, the embedded PostgreSQL database. Unofficial, no wrappers, no lock-in.
+The Hindsight memory service: an agent memory API plus a Control Plane web UI in one rootless container via plain Compose. Every bank, memory, page and operation persists across restarts in the data directory (`DATA_ROOT`, default `./data`), the embedded PostgreSQL database. Unofficial, no wrappers, no lock-in.
 
 ## Try it
 
@@ -16,17 +16,19 @@ The Hindsight memory service: an agent memory API plus a Control Plane web UI in
    curl -fsS -H "Authorization: Bearer your-api-key" \
      http://localhost:8888/v1/default/banks
    ```
-4. Restart the app (`podman compose restart`) and confirm the bank survived. It lives in `./data`.
+4. Restart the app (`podman compose restart`) and confirm the bank survived. It lives in `DATA_ROOT`.
 
 ## Configuration
 
 `.env.example` is a working OpenAI setup: `gpt-4o-mini` for extraction, consolidation and reflect, `text-embedding-3-small` for embeddings, and `rrf` for reranking. Change `HINDSIGHT_API_LLM_PROVIDER`, `_MODEL` and `_API_KEY` (and optionally `_BASE_URL`) to use another provider.
 
+Set `DATA_ROOT` in `.env` to the host directory for the embedded PostgreSQL database; it defaults to `./data` inside this folder and accepts an absolute path.
+
 The full image bundles the local embedding and reranker models, so embeddings run in-process by default and reranking can use a local model. Set `HINDSIGHT_API_EMBEDDINGS_PROVIDER` to a remote provider (e.g. `openai`) to offload embeddings, and `HINDSIGHT_API_RERANKER_PROVIDER` to `rrf` to fuse the search arms without a model. See the [Hindsight configuration reference](https://hindsight.ai/oss/developer/configuration) for the full list.
 
 ## Troubleshooting
 
-`Permission denied` while the embedded database starts means `./data` is not writable by the container user. The image runs as UID 1000; rootless Podman's `userns_mode: keep-id` maps your host user into the container, so run Compose as the user that owns `./data` and do not run the container with `--user`.
+`Permission denied` while the embedded database starts means the `DATA_ROOT` directory is not writable by the container user. The image runs as UID 1000; rootless Podman's `userns_mode: keep-id` maps your host user into the container, so run Compose as the user that owns it and do not run the container with `--user`.
 
 `401 Unauthorized` from the API means the request is missing `Authorization: Bearer <HINDSIGHT_API_TENANT_API_KEY>`, or the key does not match. The UI signs in with `HINDSIGHT_CP_ACCESS_KEY` and sends `HINDSIGHT_CP_DATAPLANE_API_KEY` to the API, which must match the tenant API key. The example uses one value for all three.
 
@@ -38,7 +40,7 @@ Errors about local embedding or reranker models while running the slim image mea
 
 ## Data
 
-`./data` → `/home/hindsight/.pg0` — the embedded PostgreSQL database holding every bank, memory, page and operation. It is the only state; back it up while the container is stopped. Deleting it resets the instance.
+`DATA_ROOT` (default `./data`) → `/home/hindsight/.pg0` — the embedded PostgreSQL database holding every bank, memory, page and operation. It is the only state; back it up while the container is stopped. Deleting it resets the instance.
 
 ## Security
 
@@ -46,7 +48,7 @@ The API requires a bearer token and the UI requires the access key when the exam
 
 Both ports are published on all host interfaces. Bind them to `127.0.0.1` in `compose.yaml`, or firewall them, before exposing the app beyond a trusted network.
 
-The app runs rootless under Podman's `keep-id` mapping, with `security_opt: label=disable` so the `./data` bind mount is used without an SELinux relabel. The API, UI and database share the container; use separate instances if you need stronger isolation.
+The app runs rootless under Podman's `keep-id` mapping, with `security_opt: label=disable` so the `DATA_ROOT` bind mount is used without an SELinux relabel. The API, UI and database share the container; use separate instances if you need stronger isolation.
 
 ## Image
 
@@ -57,7 +59,7 @@ To update, change the tag in `compose.yaml`, then:
 podman compose pull
 podman compose up -d --force-recreate
 ```
-Back up `./data` first; schema migrations run on startup.
+Back up `DATA_ROOT` first; schema migrations run on startup.
 
 ## Credits
 

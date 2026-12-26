@@ -13,4 +13,4 @@ services:
     env_file:
       - .env
     volumes:
-      - ./data/:/home/hindsight/.pg0
+      - "${DATA_ROOT:-./data}:/home/hindsight/.pg0"
